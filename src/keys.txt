@@ -30,11 +30,13 @@ alt+o = height +2
 alt+i = height -2
 alt+r = mode resize
 
+
 alt+t = max
 alt+f = full
 alt+shift+space = float
 alt+m = min
 alt+c = cycle
+alt+g = promote
 alt+shift+q = close
 
 alt+s = next

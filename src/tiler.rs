@@ -279,6 +279,12 @@ fn cursor() -> (i32, i32) {
     let _ = unsafe { GetCursorPos(&mut p) };
     (p.x, p.y)
 }
+/// Se a janela estiver rodando em administrador o metal nao vai conseguir dar resize nela (pq nao roda com admin) entao ele vai pedir uma "mudança" sem nada so pra ver a resposta (se for "negado" ai vai pra funcao "rule")
+fn locked(id: Id) -> bool {
+    let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING | SWP_ASYNCWINDOWPOS;
+    unsafe { SetWindowPos(win(id), None, 0, 0, 0, 0, how) }.is_err_and(|e| e.code() == ERROR_ACCESS_DENIED.to_hresult())
+}
+
 
 /// Windows that are left alone (`None`), and the small ones that float
 fn rule(id: Id) -> Option<State> {
@@ -296,6 +302,9 @@ fn rule(id: Id) -> Option<State> {
         _ => title == "Command Palette" || (title_has("picture in picture") && (class.starts_with("Chrome_WidgetWin") || class.starts_with("Mozilla"))),
     };
     if alone {
+        return None;
+    }
+    else if locked(id) {
         return None;
     }
     let style = unsafe { GetWindowLongPtrW(win(id), GWL_STYLE) } as u32;
@@ -519,6 +528,7 @@ impl Tiler {
             Do::Last => w.go_back(),
             Do::Toggle(s) => w.toggle(s),
             Do::Cycle => w.cycle(),
+            Do::Promote => w.promote(),
             Do::Reach(id) => if w.has(id) {
                 if w.state(id) == Some(State::Min) { w.back(id) }
                 w.focus(id);

@@ -588,6 +588,18 @@ impl World {
         }
     }
 
+    pub fn promote(&mut self){
+        let Some(id) = self.focused else {return};
+        let tiles = self.tiles(self.current());
+        if !tiles.iter().any(|t| id == t.0) { return };
+        let Some(maior) = tiles.iter().max_by_key(|t| t.1.h * t.1.w) else {return};
+
+        self.swap(id, maior.0);
+
+    }
+
+
+
     /// The whole workspace goes to the monitor beside, and the one there comes to this
     pub fn carry_space(&mut self, dir: Dir) {
         let all = self.screens[self.at].all;
@@ -921,6 +933,25 @@ mod tests {
             assert_eq!(World::load(&serde_json::from_str(bad).unwrap(), w.screens.clone()), None, "{bad}");
         }
     }
+
+    #[test]
+    fn promote_takes_the_biggest_place() {
+        let mut w = three();
+        let (big, small) = (w.tile(1), w.tile(3));
+        w.promote();
+        assert_eq!((w.tile(3), w.tile(1)), (big, small));
+    }
+
+    #[test]
+    fn promote_leaves_floating_ones_alone() {
+        let mut w = three();
+        let big = w.tile(1);
+        w.open(9, State::Float, Rect::new(100, 100, 400, 300), None);
+        w.focus(9);
+        w.promote();
+        assert_eq!(w.tile(1), big);
+    }
+
 
     /// Many things in any order: it always makes sense, and no window is ever over another
     #[test]
